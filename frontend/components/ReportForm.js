@@ -62,22 +62,43 @@ export default function ReportForm({ onIssueCreated }) {
       return;
     }
 
-    // Convert images to base64
+    // Validate each file
+    const invalidFiles = [];
+    const validFiles = [];
+    
+    files.forEach((file) => {
+      // Check file type
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        invalidFiles.push(`${file.name}: Invalid file type. Only JPEG, PNG, GIF, and WebP allowed.`);
+        return;
+      }
+      
+      // Check file size (5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        invalidFiles.push(`${file.name}: File too large. Maximum 5MB per image.`);
+        return;
+      }
+      
+      validFiles.push(file);
+    });
+    
+    if (invalidFiles.length > 0) {
+      setError(invalidFiles.join('\n'));
+      return;
+    }
+
+    // Convert valid images to base64
     const newImages = [];
     const newPreviews = [];
 
-    files.forEach((file) => {
-      if (file.size > 5 * 1024 * 1024) {
-        setError('Each image must be less than 5MB');
-        return;
-      }
-
+    validFiles.forEach((file) => {
       const reader = new FileReader();
       reader.onloadend = () => {
         newImages.push(reader.result);
         newPreviews.push(reader.result);
         
-        if (newImages.length === files.length) {
+        if (newImages.length === validFiles.length) {
           setImages([...images, ...newImages]);
           setImagePreviews([...imagePreviews, ...newPreviews]);
         }
@@ -312,9 +333,12 @@ export default function ReportForm({ onIssueCreated }) {
           <label className="block text-gray-700 font-semibold mb-2">
             Upload Images (Max 5, up to 5MB each)
           </label>
+          <div className="text-xs text-gray-500 mb-2">
+            ⚠️ Only upload relevant images of the issue. Inappropriate content will be flagged.
+          </div>
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
             multiple
             onChange={handleImageUpload}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"

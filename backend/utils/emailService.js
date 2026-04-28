@@ -11,6 +11,7 @@ const WARD_AUTHORITIES = {
   '4': 'ward4@citycouncil.gov',
   '5': 'ward5@citycouncil.gov',
   '10': 'ward10@citycouncil.gov',
+  '14': 'ward14@citycouncil.gov',
   // Add more wards as needed
 };
 

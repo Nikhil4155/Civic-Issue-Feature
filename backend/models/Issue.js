@@ -69,6 +69,18 @@ const issueSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  reportCount: {
+    type: Number,
+    default: 0,
+  },
+  reports: [{
+    userId: String,
+    reason: String,
+    timestamp: {
+      type: Date,
+      default: Date.now,
+    },
+  }],
   createdAt: {
     type: Date,
     default: Date.now,

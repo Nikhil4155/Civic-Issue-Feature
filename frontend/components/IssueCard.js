@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import ReportImageButton from './ReportImageButton';
 
 export default function IssueCard({ issue, user, onVote, onDelete }) {
   const isHomeWard = user.homeWard === issue.ward;
@@ -97,38 +98,45 @@ export default function IssueCard({ issue, user, onVote, onDelete }) {
         <div className="mb-4">
           {issue.images.length === 1 ? (
             // Single image - full width
-            <img
-              src={issue.images[0]}
-              alt="Issue"
-              className="w-full h-64 object-cover cursor-pointer hover:opacity-95 transition"
-              onClick={() => window.open(issue.images[0], '_blank')}
-            />
+            <div className="relative group">
+              <img
+                src={issue.images[0]}
+                alt="Issue"
+                className="w-full h-64 object-cover cursor-pointer hover:opacity-95 transition"
+                onClick={() => window.open(issue.images[0], '_blank')}
+              />
+              <ReportImageButton issueId={issue._id} imageIndex={0} />
+            </div>
           ) : issue.images.length === 2 ? (
             // Two images - side by side
             <div className="grid grid-cols-2 gap-1">
               {issue.images.map((img, index) => (
-                <img
-                  key={index}
-                  src={img}
-                  alt={`Issue ${index + 1}`}
-                  className="w-full h-48 object-cover cursor-pointer hover:opacity-95 transition"
-                  onClick={() => window.open(img, '_blank')}
-                />
+                <div key={index} className="relative group">
+                  <img
+                    src={img}
+                    alt={`Issue ${index + 1}`}
+                    className="w-full h-48 object-cover cursor-pointer hover:opacity-95 transition"
+                    onClick={() => window.open(img, '_blank')}
+                  />
+                  <ReportImageButton issueId={issue._id} imageIndex={index} />
+                </div>
               ))}
             </div>
           ) : (
             // Multiple images - grid layout
             <div className="grid grid-cols-2 gap-1">
               {issue.images.slice(0, 4).map((img, index) => (
-                <img
-                  key={index}
-                  src={img}
-                  alt={`Issue ${index + 1}`}
-                  className={`w-full object-cover cursor-pointer hover:opacity-95 transition ${
-                    index === 0 && issue.images.length === 3 ? 'col-span-2 h-56' : 'h-40'
-                  }`}
-                  onClick={() => window.open(img, '_blank')}
-                />
+                <div key={index} className="relative group">
+                  <img
+                    src={img}
+                    alt={`Issue ${index + 1}`}
+                    className={`w-full object-cover cursor-pointer hover:opacity-95 transition ${
+                      index === 0 && issue.images.length === 3 ? 'col-span-2 h-56' : 'h-40'
+                    }`}
+                    onClick={() => window.open(img, '_blank')}
+                  />
+                  <ReportImageButton issueId={issue._id} imageIndex={index} />
+                </div>
               ))}
             </div>
           )}
@@ -145,7 +153,7 @@ export default function IssueCard({ issue, user, onVote, onDelete }) {
       {/* Bottom Section */}
       <div className="px-5 pb-5">
         {/* Vote Counts */}
-        <div className="flex gap-5 mb-4 text-sm">
+        <div className="flex gap-5 mb-4 text-sm flex-wrap">
           <div className="flex items-center gap-1.5">
             <svg className="w-4 h-4 text-blue-500" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 4l-8 8h5v8h6v-8h5z"/>

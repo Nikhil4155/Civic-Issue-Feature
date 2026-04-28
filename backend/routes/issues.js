@@ -169,6 +169,65 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// POST /api/issues/:id/report - Report an issue
+router.post('/:id/report', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { userId, reason } = req.body;
+
+    if (!userId || !reason) {
+      return res.status(400).json({ error: 'User ID and reason are required' });
+    }
+
+    const issue = await Issue.findById(id);
+
+    if (!issue) {
+      return res.status(404).json({ error: 'Issue not found' });
+    }
+
+    // Check if user already reported this issue
+    const alreadyReported = issue.reports.some(report => report.userId === userId);
+    
+    if (alreadyReported) {
+      return res.status(400).json({ error: 'You have already reported this issue' });
+    }
+
+    // Add report
+    issue.reports.push({
+      userId,
+      reason,
+      timestamp: new Date(),
+    });
+    
+    issue.reportCount = issue.reports.length;
+
+    await issue.save();
+
+    console.log(`🚩 Issue "${issue.title}" reported. Total reports: ${issue.reportCount}`);
+
+    // Auto-delete if reports reach threshold (10)
+    if (issue.reportCount >= 10) {
+      await Issue.findByIdAndDelete(id);
+      console.log(`🗑️  Issue "${issue.title}" auto-deleted due to ${issue.reportCount} reports`);
+      
+      return res.json({
+        message: 'Issue reported and removed due to multiple reports',
+        reportCount: issue.reportCount,
+        autoDeleted: true,
+      });
+    }
+
+    res.json({
+      message: 'Issue reported successfully',
+      reportCount: issue.reportCount,
+      autoDeleted: false,
+    });
+  } catch (error) {
+    console.error('Error reporting issue:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // GET /api/issues - Get all issues sorted by urgency score
 router.get('/', async (req, res) => {
   try {

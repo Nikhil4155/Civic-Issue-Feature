@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import IssueCard from '../components/IssueCard';
 import ReportForm from '../components/ReportForm';
+import FilterBar from '../components/FilterBar';
 import axios from 'axios';
 
 const API_URL = 'http://localhost:3001/api/issues';
@@ -16,14 +17,21 @@ const mockUser = {
 
 export default function Home() {
   const [issues, setIssues] = useState([]);
+  const [filteredIssues, setFilteredIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [filters, setFilters] = useState({
+    category: null,
+    urgency: null,
+    ward: '',
+  });
 
   const fetchIssues = async () => {
     try {
       setLoading(true);
       const response = await axios.get(API_URL);
       setIssues(response.data.issues);
+      setFilteredIssues(response.data.issues);
     } catch (error) {
       console.error('Error fetching issues:', error);
     } finally {
@@ -34,6 +42,37 @@ export default function Home() {
   useEffect(() => {
     fetchIssues();
   }, []);
+
+  // Apply filters whenever filters or issues change
+  useEffect(() => {
+    let filtered = [...issues];
+
+    // Filter by category
+    if (filters.category) {
+      filtered = filtered.filter(issue => issue.category === filters.category);
+    }
+
+    // Filter by urgency
+    if (filters.urgency) {
+      filtered = filtered.filter(issue => 
+        issue.urgencyScore >= filters.urgency.min && 
+        issue.urgencyScore <= filters.urgency.max
+      );
+    }
+
+    // Filter by ward
+    if (filters.ward) {
+      filtered = filtered.filter(issue => 
+        issue.ward.toLowerCase().includes(filters.ward.toLowerCase())
+      );
+    }
+
+    setFilteredIssues(filtered);
+  }, [filters, issues]);
+
+  const handleFilterChange = (newFilters) => {
+    setFilters(newFilters);
+  };
 
   const handleVote = async (issueId, voteType) => {
     try {
@@ -132,13 +171,19 @@ export default function Home() {
           </div>
         )}
 
+        {/* Filter Bar */}
+        <FilterBar onFilterChange={handleFilterChange} />
+
         {/* Issues Feed */}
         <div className="mb-4">
           <h2 className="text-2xl font-bold text-gray-800">
-            Issues Feed ({issues.length})
+            Issues Feed ({filteredIssues.length})
           </h2>
           <p className="text-gray-600 text-sm mt-1">
-            Sorted by urgency score (highest first)
+            {filteredIssues.length === issues.length 
+              ? 'Sorted by urgency score (highest first)'
+              : `Showing ${filteredIssues.length} of ${issues.length} issues`
+            }
           </p>
         </div>
 
@@ -146,13 +191,18 @@ export default function Home() {
           <div className="text-center py-12">
             <div className="text-gray-500">Loading issues...</div>
           </div>
-        ) : issues.length === 0 ? (
+        ) : filteredIssues.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-lg shadow">
-            <p className="text-gray-500">No issues reported yet. Be the first!</p>
+            <p className="text-gray-500">
+              {issues.length === 0 
+                ? 'No issues reported yet. Be the first!'
+                : 'No issues match your filters. Try adjusting your search.'
+              }
+            </p>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {issues.map((issue) => (
+            {filteredIssues.map((issue) => (
               <IssueCard
                 key={issue._id}
                 issue={issue}
