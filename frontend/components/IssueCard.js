@@ -15,12 +15,6 @@ export default function IssueCard({ issue, user, onVote, onDelete }) {
   const reporterName = issue.createdBy?.userName || 'Unknown';
   const isKnownCreator = issue.createdBy?.userId && issue.createdBy.userId !== 'unknown';
 
-  // Debug logging
-  console.log('Issue:', issue.title);
-  console.log('- Issue ward:', issue.ward, 'User homeWard:', user.homeWard);
-  console.log('- isHomeWard:', isHomeWard);
-  console.log('- isResolved:', isResolved);
-
   return (
     <div className="bg-white rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden relative">
       {/* Delete Confirmation Modal */}

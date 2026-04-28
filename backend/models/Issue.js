@@ -65,6 +65,10 @@ const issueSchema = new mongoose.Schema({
       default: 'Unknown',
     },
   },
+  emailNotificationSent: {
+    type: Boolean,
+    default: false,
+  },
   createdAt: {
     type: Date,
     default: Date.now,

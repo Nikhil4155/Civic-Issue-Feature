@@ -2,6 +2,18 @@ const express = require('express');
 const router = express.Router();
 const Issue = require('../models/Issue');
 
+// Try to load email service, but don't fail if it's not available
+let sendHighPriorityAlert, shouldSendEmail;
+try {
+  const emailService = require('../utils/emailService');
+  sendHighPriorityAlert = emailService.sendHighPriorityAlert;
+  shouldSendEmail = emailService.shouldSendEmail;
+} catch (error) {
+  console.log('⚠️  Email service not available. Install nodemailer to enable email notifications.');
+  sendHighPriorityAlert = async () => ({ sent: false, reason: 'Email service not configured' });
+  shouldSendEmail = () => false;
+}
+
 // POST /api/issues - Create a new issue
 router.post('/', async (req, res) => {
   try {
@@ -92,6 +104,23 @@ router.patch('/:id/vote', async (req, res) => {
 
     if (!updatedIssue) {
       return res.status(404).json({ error: 'Issue not found' });
+    }
+
+    // Check if email notification should be sent
+    if (voteType === 'upvote' && shouldSendEmail(updatedIssue)) {
+      console.log(`🚨 Issue "${updatedIssue.title}" reached ${updatedIssue.upvotes} upvotes. Sending email...`);
+      
+      const emailResult = await sendHighPriorityAlert(updatedIssue);
+      
+      if (emailResult.sent) {
+        // Mark email as sent to prevent duplicates
+        await Issue.findByIdAndUpdate(id, { emailNotificationSent: true });
+        console.log('✅ Email notification sent and marked in database');
+        
+        if (emailResult.previewUrl) {
+          console.log('📧 Preview email at:', emailResult.previewUrl);
+        }
+      }
     }
 
     res.json({

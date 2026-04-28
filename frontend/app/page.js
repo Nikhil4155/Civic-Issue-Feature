@@ -37,22 +37,63 @@ export default function Home() {
 
   const handleVote = async (issueId, voteType) => {
     try {
+      // Optimistic update - update UI immediately
+      setIssues(prevIssues => {
+        return prevIssues.map(issue => {
+          if (issue._id === issueId) {
+            const updatedIssue = { ...issue };
+            
+            // Update vote counts
+            if (voteType === 'upvote') {
+              updatedIssue.upvotes += 1;
+            } else if (voteType === 'verify') {
+              updatedIssue.verifications += 1;
+            } else if (voteType === 'dispute') {
+              updatedIssue.disputes += 1;
+            } else if (voteType === 'resolved') {
+              updatedIssue.status = 'Resolved';
+            }
+            
+            // Recalculate urgency score
+            const ageInDays = (Date.now() - new Date(updatedIssue.createdAt)) / (1000 * 60 * 60 * 24);
+            const ageScore = Math.min(ageInDays * 0.5, 20);
+            updatedIssue.urgencyScore = 
+              (updatedIssue.upvotes * 1) + 
+              (updatedIssue.verifications * 3) - 
+              (updatedIssue.disputes * 3) + 
+              ageScore;
+            
+            return updatedIssue;
+          }
+          return issue;
+        }).sort((a, b) => b.urgencyScore - a.urgencyScore); // Re-sort by urgency
+      });
+      
+      // Send request to server in background
       await axios.patch(`${API_URL}/${issueId}/vote`, { voteType });
-      fetchIssues(); // Refresh the list
+      
     } catch (error) {
       console.error('Error voting:', error);
+      // If server request fails, revert by fetching fresh data
+      fetchIssues();
     }
   };
 
   const handleDelete = async (issueId) => {
     try {
+      // Optimistic update - remove from UI immediately
+      setIssues(prevIssues => prevIssues.filter(issue => issue._id !== issueId));
+      
+      // Send delete request to server in background
       await axios.delete(`${API_URL}/${issueId}`, {
         data: { userId: mockUser.id }
       });
-      fetchIssues(); // Refresh the list
+      
     } catch (error) {
       console.error('Error deleting issue:', error);
       alert(error.response?.data?.error || 'Failed to delete issue');
+      // If server request fails, revert by fetching fresh data
+      fetchIssues();
     }
   };
 
